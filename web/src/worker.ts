@@ -81,15 +81,31 @@ export interface ConvertResult {
 
 export interface ProgressMessage {
   type: "progress";
+  /** i18n key the main thread resolves in the active language. */
   stage: string;
+  /** Set when `stage` is "stage.tessellating" (its value holds a `{pct}` slot). */
+  pct?: number;
   /** Fraction complete in [0,1]; absent when the current stage's duration is unknown
    * (the UI shows the spinner alone / an indeterminate bar). */
   fraction?: number;
 }
 
+/** A failure whose user-facing text lives in the dictionaries: `message` is the English
+ *  text (kept for the console / stack), `key` is what the status line translates. */
+export class InvalidMeshError extends Error {
+  constructor(public readonly key: string) {
+    super(key === "err.stlEmpty"
+      ? "No triangles found — not a valid STL file?"
+      : "No mesh objects found — not a valid 3MF file?");
+    this.name = "InvalidMeshError";
+  }
+}
+
 export interface ErrorMessage {
   type: "error";
   message: string;
+  /** i18n key when this is one of the known user-facing failures (InvalidMeshError). */
+  key?: string;
 }
 
 export type WorkerIn = ConvertRequest | MeasureRequest | LoadStlRequest | Load3mfRequest;
@@ -159,10 +175,10 @@ function labelShells(indices: Uint32Array, solidOfTri: Uint32Array): number {
  * feature-edge extraction degrades to open edges only (an STL has no CAD faces) and the
  * part-info popup / watertight audit work exactly as for a converted STEP. */
 function loadStl(req: LoadStlRequest): void {
-  post({ type: "progress", stage: "Reading STL…" });
+  post({ type: "progress", stage: "stage.readingStl" });
   const soup = readSTL(req.buffer);
-  if (soup.triangleCount === 0) throw new Error("No triangles found — not a valid STL file?");
-  post({ type: "progress", stage: "Indexing mesh…" });
+  if (soup.triangleCount === 0) throw new InvalidMeshError("err.stlEmpty");
+  post({ type: "progress", stage: "stage.indexing" });
   const mesh = indexSoup(soup);
   const nT = soup.triangleCount;
   const faceOfTri = new Uint32Array(nT);
@@ -226,10 +242,10 @@ function weldIndexed(positions: Float64Array, indices: Uint32Array, eps = 1e-6):
  * keying faceOfTri with palette-index+1 (0 = unstyled). Feature edges degrade to crease edges
  * like an STL (a 3MF mesh has no CAD faces). */
 async function load3mf(req: Load3mfRequest): Promise<void> {
-  post({ type: "progress", stage: "Reading 3MF…" });
+  post({ type: "progress", stage: "stage.reading3mf" });
   const model = await read3MF(req.buffer);
-  if (model.items.length === 0) throw new Error("No mesh objects found — not a valid 3MF file?");
-  post({ type: "progress", stage: "Indexing mesh…" });
+  if (model.items.length === 0) throw new InvalidMeshError("err.3mfEmpty");
+  post({ type: "progress", stage: "stage.indexing" });
   const welded = model.items.map((it) => weldIndexed(it.positions, it.indices));
   let nV = 0, nT = 0;
   for (const w of welded) { nV += w.positions.length / 3; nT += w.indices.length / 3; }
@@ -311,19 +327,22 @@ ctx.onmessage = (ev: MessageEvent<WorkerIn>) => {
     try {
       loadStl(req);
     } catch (err) {
-      post({ type: "error", message: err instanceof Error ? (err.stack ?? err.message) : String(err) });
+      const key = err instanceof InvalidMeshError ? err.key : undefined;
+      post({ type: "error", message: err instanceof Error ? (err.stack ?? err.message) : String(err), key });
     }
     return;
   }
   if (req.type === "load3mf") {
     load3mf(req).catch((err: unknown) => {
-      post({ type: "error", message: err instanceof Error ? (err.stack ?? err.message) : String(err) });
+      const key = err instanceof InvalidMeshError ? err.key : undefined;
+      post({ type: "error", message: err instanceof Error ? (err.stack ?? err.message) : String(err), key });
     });
     return;
   }
   if (req.type !== "convert") return;
   convert(req).catch((err: unknown) => {
-    post({ type: "error", message: err instanceof Error ? (err.stack ?? err.message) : String(err) });
+    const key = err instanceof InvalidMeshError ? err.key : undefined;
+      post({ type: "error", message: err instanceof Error ? (err.stack ?? err.message) : String(err), key });
   });
 };
 
@@ -333,7 +352,7 @@ ctx.onmessage = (ev: MessageEvent<WorkerIn>) => {
  * UI's abort) ends them as well. */
 async function convert(req: ConvertRequest): Promise<void> {
   {
-    post({ type: "progress", stage: "Parsing…" });
+    post({ type: "progress", stage: "stage.parsing" });
     // postMessage delivers immediately, so the main thread repaints the bar while this worker
     // computes. Throttled: full-rate ticks (one per edge/face) would flood the main thread's
     // event loop on big assemblies.
@@ -344,13 +363,13 @@ async function convert(req: ConvertRequest): Promise<void> {
       measureGeometry: true,
       createWorker: () => new Worker(self.location.href, { type: "module" }),
       onProgress: (p) => {
-        if (p.phase === "finalize") { post({ type: "progress", stage: "Finalizing…", fraction: 1 }); return; }
+        if (p.phase === "finalize") { post({ type: "progress", stage: "stage.finalizing", fraction: 1 }); return; }
         if (p.phase !== "tessellate" || p.total <= 0) return;
         const now = Date.now();
         if (now - lastPost < 100 && p.done < p.total) return;
         lastPost = now;
         const fraction = p.done / p.total;
-        post({ type: "progress", stage: `Tessellating… ${Math.round(fraction * 100)}%`, fraction });
+        post({ type: "progress", stage: "stage.tessellating", pct: Math.round(fraction * 100), fraction });
       },
     });
 

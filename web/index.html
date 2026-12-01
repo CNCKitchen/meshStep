@@ -1,24 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>Free STEP Viewer &amp; STL Converter — Online, No Upload | meshStep</title>
-    <meta name="description" content="Free online STEP viewer and STEP-to-STL converter. Open .step / .stp CAD files right in your browser — 100% local, nothing uploaded — inspect the geometry, highlight surface boundaries, check for conversion problems, and export a watertight STL mesh. Also views STL and 3MF mesh files." />
-    <meta name="keywords" content="step viewer, stp viewer, step file viewer, step to stl, step to stl converter, convert step to stl, online step viewer, free step viewer, view step file, open stp file, cad viewer, iso 10303" />
+    <title data-i18n="app.title">Free STEP Viewer &amp; STL Converter — Online, No Upload | meshStep</title>
+    <meta id="meta-desc" name="description" data-i18n-content="app.desc" content="Free online STEP viewer and STEP-to-STL converter. Open .step / .stp CAD files right in your browser — 100% local, nothing uploaded — inspect the geometry, highlight surface boundaries, check for conversion problems, and export a watertight STL mesh. Also views STL and 3MF mesh files." />
+    <meta id="meta-keywords" name="keywords" data-i18n-content="app.keywords" content="step viewer, stp viewer, step file viewer, step to stl, step to stl converter, convert step to stl, online step viewer, free step viewer, view step file, open stp file, cad viewer, iso 10303" />
     <meta name="theme-color" content="#0f1216" />
     <!-- Canonical / social URL. If you host at the apex instead, change to https://stepview.cnckitchen.com/ -->
-    <link rel="canonical" href="https://cnckitchen.com/stepview/" />
+    <link rel="canonical" href="https://pc267.github.io/meshStep/" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CNC Kitchen" />
-    <meta property="og:title" content="Free STEP Viewer &amp; STL Converter — Online, No Upload" />
-    <meta property="og:description" content="View .step / .stp CAD files and convert them to watertight STL — in your browser, 100% local, nothing uploaded. Surface boundaries, file stats, watertight check." />
-    <meta property="og:url" content="https://cnckitchen.com/stepview/" />
+    <meta id="og-title" property="og:title" data-i18n-content="app.ogTitle" content="Free STEP Viewer &amp; STL Converter — Online, No Upload" />
+    <meta id="og-desc" property="og:description" data-i18n-content="app.ogDesc" content="View .step / .stp CAD files and convert them to watertight STL — in your browser, 100% local, nothing uploaded. Surface boundaries, file stats, watertight check." />
+    <meta property="og:url" content="https://pc267.github.io/meshStep/" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Free STEP Viewer &amp; STL Converter — Online, No Upload" />
-    <meta name="twitter:description" content="View .step / .stp CAD files and convert them to watertight STL — in your browser, 100% local, nothing uploaded." />
+    <meta id="tw-title" name="twitter:title" data-i18n-content="app.ogTitle" content="Free STEP Viewer &amp; STL Converter — Online, No Upload" />
+    <meta id="tw-desc" name="twitter:description" data-i18n-content="app.ogDesc" content="View .step / .stp CAD files and convert them to watertight STL — in your browser, 100% local, nothing uploaded." />
 
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f1216'/%3E%3Cpath d='M16 5l9 5v12l-9 5-9-5V10z' fill='none' stroke='%234a9eff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 5v22M7 10l9 5 9-5' fill='none' stroke='%234a9eff' stroke-width='1.5' stroke-linejoin='round' opacity='.6'/%3E%3C/svg%3E" />
 
@@ -27,7 +27,7 @@
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "meshStep STEP Viewer & STL Converter",
-        "url": "https://cnckitchen.com/stepview/",
+        "url": "https://pc267.github.io/meshStep/",
         "applicationCategory": "DesignApplication",
         "operatingSystem": "Any (modern web browser with WebGL)",
         "browserRequirements": "Requires JavaScript and WebGL",
@@ -60,55 +60,55 @@
         <header class="brand">
           <span class="logo">▣</span>
           <div>
-            <h1>STEP Viewer &amp; Converter</h1>
-            <p>free · online · 100% local</p>
+            <h1 data-i18n="app.brand">STEP Viewer &amp; Converter</h1>
+            <p data-i18n="app.tagline">free · online · 100% local</p>
           </div>
-          <button id="themeToggle" class="theme-toggle" aria-label="Toggle light / dark mode" title="Toggle light / dark mode">☀</button>
+          <button id="themeToggle" class="theme-toggle" aria-label="Toggle light / dark mode" title="Toggle light / dark mode" data-i18n-aria="ui.theme" data-i18n-title="ui.theme">☀</button>
         </header>
 
         <section class="panel">
-          <h2>1 · Input</h2>
+          <h2 data-i18n="panel.input">1 · Input</h2>
           <label class="file">
             <input type="file" id="stepFile" accept=".step,.stp,.stl,.3mf" />
-            <span class="file-btn">Choose STEP / STL / 3MF file…</span>
+            <span class="file-btn" data-i18n="ui.filePick">Choose STEP / STL / 3MF file…</span>
           </label>
           <p class="filename" id="stepName">No file loaded</p>
         </section>
 
         <section class="panel">
-          <h2>2 · Convert to mesh</h2>
-          <button id="convertBtn" class="primary" disabled title="Conversion starts automatically — use this to re-convert after changing the refinement settings">Convert</button>
-          <button id="exportBtn" class="secondary" disabled>Export STL…</button>
+          <h2 data-i18n="panel.convert">2 · Convert to mesh</h2>
+          <button id="convertBtn" class="primary" disabled data-i18n-title="btn.convert.title" data-i18n="btn.convert">Convert</button>
+          <button id="exportBtn" class="secondary" disabled data-i18n="btn.export">Export STL…</button>
           <p class="status" id="status"></p>
           <details class="advanced">
-            <summary>Refinement settings</summary>
+            <summary data-i18n="adv.summary">Refinement settings</summary>
             <div class="advanced-body">
               <div class="field">
-                <label for="surfaceDeviation">Surface deviation <span class="unit">mm</span></label>
+                <label for="surfaceDeviation" data-i18n="field.surfaceDeviation">Surface deviation <span class="unit">mm</span></label>
                 <input type="number" id="surfaceDeviation" value="0.01" step="0.001" min="0.0001" />
               </div>
               <div class="field">
-                <label for="normalDeviation">Normal deviation <span class="unit">°</span></label>
+                <label for="normalDeviation" data-i18n="field.normalDeviation">Normal deviation <span class="unit">°</span></label>
                 <input type="number" id="normalDeviation" value="15" step="1" min="1" max="179" />
               </div>
               <div class="field">
-                <label for="maxEdge">Max edge length <span class="unit">mm</span></label>
+                <label for="maxEdge" data-i18n="field.maxEdge">Max edge length <span class="unit">mm</span></label>
                 <input type="number" id="maxEdge" value="1" step="0.1" min="0.01" />
               </div>
-              <div class="field" title="Geometry clean-up: an edge shorter than this collapses to a point, so a small step or offset between faces no longer forces tiny triangles there. The surface moves by up to this distance at such a spot. 0 = off.">
-                <label for="mergeTolerance">Merge edges shorter than <span class="unit">mm</span></label>
+              <div class="field" data-i18n-title="field.mergeTolerance.title">
+                <label for="mergeTolerance" data-i18n="field.mergeTolerance">Merge edges shorter than <span class="unit">mm</span></label>
                 <input type="number" id="mergeTolerance" value="0" step="0.01" min="0" />
               </div>
-              <label class="toggle" title="Near-equilateral triangles in the style of an FE pre-processor: edges are seeded evenly, triangle size grows smoothly away from fine features. Costs triangles on small fillets.">
-                <input type="checkbox" id="isotropic" /> Isotropic mesh (equilateral triangles)
+              <label class="toggle" data-i18n-title="tgl.isotropic.title">
+                <input type="checkbox" id="isotropic" /> <span data-i18n="tgl.isotropic">Isotropic mesh (equilateral triangles)</span>
               </label>
               <div id="growthField" hidden>
                 <div class="field">
                   <label for="growthRate">Growth rate</label>
                   <input type="number" id="growthRate" value="1.5" step="0.05" min="1.05" max="3" />
                 </div>
-                <label class="toggle" title="Mesh fillets and other single-curved four-sided faces as a grid of near-square cells along and across the fillet (a mapped mesh). Free triangles tilt irregularly there, which shows as small wobbles on 3D prints.">
-                  <input type="checkbox" id="mappedFillets" checked /> Mapped mesh on fillets (better prints)
+                <label class="toggle" data-i18n-title="tgl.mappedFillets.title">
+                  <input type="checkbox" id="mappedFillets" checked /> <span data-i18n="tgl.mappedFillets">Mapped mesh on fillets (better prints)</span>
                 </label>
               </div>
               <p class="auto-note" id="autoNote" hidden></p>
@@ -117,63 +117,63 @@
         </section>
 
         <section class="panel" id="infoPanel" hidden>
-          <h2>File info</h2>
+          <h2 data-i18n="panel.info">File info</h2>
           <div id="watertight" class="badge" hidden></div>
           <dl class="info">
-            <div><dt>CAD program</dt><dd id="iSystem">—</dd></div>
-            <div><dt>Schema</dt><dd id="iSchema">—</dd></div>
-            <div><dt>Units</dt><dd id="iUnits">—</dd></div>
-            <div><dt>Dimensions</dt><dd id="iDims">—</dd></div>
-            <div><dt>Bodies</dt><dd id="iBodies">—</dd></div>
-            <div><dt>Faces</dt><dd id="iFaces">—</dd></div>
-            <div><dt>Triangles</dt><dd id="iTris">—</dd></div>
-            <div id="iEdgesRow" hidden><dt>Open edges</dt><dd id="iEdges" class="warn">—</dd></div>
-            <div><dt>Exported</dt><dd id="iDate">—</dd></div>
+            <div><dt data-i18n="info.system">CAD program</dt><dd id="iSystem">—</dd></div>
+            <div><dt data-i18n="info.schema">Schema</dt><dd id="iSchema">—</dd></div>
+            <div><dt data-i18n="info.units">Units</dt><dd id="iUnits">—</dd></div>
+            <div><dt data-i18n="info.dims">Dimensions</dt><dd id="iDims">—</dd></div>
+            <div><dt data-i18n="info.bodies">Bodies</dt><dd id="iBodies">—</dd></div>
+            <div><dt data-i18n="info.faces">Faces</dt><dd id="iFaces">—</dd></div>
+            <div><dt data-i18n="info.tris">Triangles</dt><dd id="iTris">—</dd></div>
+            <div id="iEdgesRow" hidden><dt data-i18n="info.edges">Open edges</dt><dd id="iEdges" class="warn">—</dd></div>
+            <div><dt data-i18n="info.date">Exported</dt><dd id="iDate">—</dd></div>
           </dl>
         </section>
 
         <section class="panel">
-          <h2>3 · Appearance</h2>
-          <div class="seg" id="styleSeg" role="radiogroup" aria-label="Render style">
-            <button type="button" class="seg-btn active" data-style="shaded" title="Opaque shaded surfaces">Shaded</button>
-            <button type="button" class="seg-btn" data-style="transparent" title="See-through surfaces">Transparent</button>
-            <button type="button" class="seg-btn" data-style="wireframe" title="Show the triangle mesh">Mesh</button>
-            <button type="button" class="seg-btn" data-style="edges" title="Hide surfaces, show only the CAD edges">Edges</button>
+          <h2 data-i18n="panel.appearance">3 · Appearance</h2>
+          <div class="seg" id="styleSeg" role="radiogroup" aria-label="Render style" data-i18n-aria="style.legend">
+            <button type="button" class="seg-btn active" data-style="shaded" title="Opaque shaded surfaces" data-i18n="style.shaded" data-i18n-title="style.shaded.title">Shaded</button>
+            <button type="button" class="seg-btn" data-style="transparent" title="See-through surfaces" data-i18n="style.transparent" data-i18n-title="style.transparent.title">Transparent</button>
+            <button type="button" class="seg-btn" data-style="wireframe" title="Show the triangle mesh" data-i18n="style.wireframe" data-i18n-title="style.wireframe.title">Mesh</button>
+            <button type="button" class="seg-btn" data-style="edges" title="Hide surfaces, show only the CAD edges" data-i18n="style.edges" data-i18n-title="style.edges.title">Edges</button>
           </div>
-          <label class="toggle"><input type="checkbox" id="tSmooth" checked /> Smooth shading</label>
+          <label class="toggle"><input type="checkbox" id="tSmooth" checked /> <span data-i18n="tgl.smooth">Smooth shading</span></label>
           <div class="field crease-field" id="creaseField" hidden
-               title="Edges whose faces meet at more than this angle stay sharp under smooth shading; for STL/3MF it also sets which edges count as feature edges.">
-            <label for="creaseAngle">Crease angle threshold <span class="unit">°</span></label>
+               data-i18n-title="field.creaseAngle.title">
+            <label for="creaseAngle" data-i18n="field.creaseAngle">Crease angle threshold <span class="unit">°</span></label>
             <input type="number" id="creaseAngle" value="20" step="5" min="1" max="179" />
           </div>
           <label class="toggle"><input type="checkbox" id="tColors" checked disabled /> <span id="tColorsLabel">Model colors (from STEP)</span></label>
           <label class="toggle"><input type="checkbox" id="tFeature" checked /> <span id="tFeatureLabel">Surface boundaries (CAD faces)</span></label>
-          <label class="toggle"><input type="checkbox" id="tEdges" /> Highlight open edges</label>
+          <label class="toggle"><input type="checkbox" id="tEdges" /> <span data-i18n="tgl.openEdges">Highlight open edges</span></label>
         </section>
 
         <section class="panel" id="partsPanel" hidden>
-          <h2>Parts</h2>
-          <p class="parts-hint">Hover to highlight · uncheck to hide</p>
+          <h2 data-i18n="panel.parts">Parts</h2>
+          <p class="parts-hint" data-i18n="parts.hint">Hover to highlight · uncheck to hide</p>
           <div class="parts-actions">
-            <button type="button" class="parts-btn" id="partsShowAll">Show all</button>
-            <button type="button" class="parts-btn" id="partsHideAll">Hide all</button>
+            <button type="button" class="parts-btn" id="partsShowAll" data-i18n="parts.showAll">Show all</button>
+            <button type="button" class="parts-btn" id="partsHideAll" data-i18n="parts.hideAll">Hide all</button>
           </div>
           <div id="partsTree" class="parts-tree"></div>
         </section>
 
         <section class="panel">
           <details class="advanced as-panel">
-            <summary>4 · Reference STL &amp; deviation</summary>
+            <summary data-i18n="panel.refDev">4 · Reference STL &amp; deviation</summary>
             <div class="advanced-body">
               <label class="file">
                 <input type="file" id="refFile" accept=".stl" />
-                <span class="file-btn">Choose reference STL…</span>
+                <span class="file-btn" data-i18n="ui.refPick">Choose reference STL…</span>
               </label>
-              <p class="filename" id="refName">No reference</p>
-              <label class="toggle"><input type="checkbox" id="tRef" disabled /> Overlay reference</label>
-              <label class="toggle"><input type="checkbox" id="tDev" disabled /> Color by deviation</label>
+              <p class="filename" id="refName" data-i18n="ui.refNone">No reference</p>
+              <label class="toggle"><input type="checkbox" id="tRef" disabled /> <span data-i18n="tgl.refOverlay">Overlay reference</span></label>
+              <label class="toggle"><input type="checkbox" id="tDev" disabled /> <span data-i18n="tgl.deviation">Color by deviation</span></label>
               <div class="field" id="rangeField" hidden>
-                <label for="devRange">Color range ± <span class="unit">mm</span> <button id="autoRange" class="mini">auto</button></label>
+                <label for="devRange"><span data-i18n="field.devRange">Color range ±</span> <span class="unit">mm</span> <button id="autoRange" class="mini" data-i18n="btn.auto">auto</button></label>
                 <input type="number" id="devRange" step="0.01" min="0.001" />
               </div>
               <div class="legend" id="legend" hidden>
@@ -188,16 +188,16 @@
         </section>
 
         <footer class="sb-footer">
-          <p>A free online <strong>STEP viewer and STEP-to-STL converter</strong>. Open <code>.step</code> and
+          <p data-i18n="footer.about">A free online <strong>STEP viewer and STEP-to-STL converter</strong>. Open <code>.step</code> and
           <code>.stp</code> CAD files (ISO-10303 / AP203 / AP214 / AP242) directly in your browser — nothing is
           uploaded — inspect the geometry, highlight surface boundaries, check watertightness, and export a
           watertight STL mesh.</p>
           <p class="sb-links">
-            <a href="https://geni.us/CNCStoreSTEP" target="_blank" rel="noopener">Store</a> ·
-            <a href="https://ko-fi.com/cnckitchen" target="_blank" rel="noopener">Donate</a> ·
-            <a href="https://github.com/CNCKitchen/meshStep" target="_blank" rel="noopener">Source (meshStep)</a>
+            <a href="https://geni.us/CNCStoreSTEP" target="_blank" rel="noopener" data-i18n="footer.store">Store</a> ·
+            <a href="https://ko-fi.com/cnckitchen" target="_blank" rel="noopener" data-i18n="footer.donate">Donate</a> ·
+            <a href="https://github.com/PC267/meshStep" target="_blank" rel="noopener" data-i18n="footer.source">Source (meshStep)</a>
           </p>
-          <p class="sb-credit">Built with <a href="https://github.com/CNCKitchen/meshStep" target="_blank" rel="noopener">meshStep</a> by <a href="https://cnckitchen.com" target="_blank" rel="noopener">CNC Kitchen</a>.</p>
+          <p class="sb-credit" data-i18n="footer.builtWith">Built with <a href="https://github.com/PC267/meshStep" target="_blank" rel="noopener">meshStep</a> by <a href="https://cnckitchen.com" target="_blank" rel="noopener">CNC Kitchen</a>.</p>
         </footer>
       </aside>
 
@@ -205,9 +205,13 @@
         <div id="viewport"></div>
         <!-- Bottom bar: mouse-scheme picker + per-scheme "how to move" hint (filled by main.ts). -->
         <div class="vp-bottom">
-          <label class="nav-scheme" title="Mouse control scheme — emulate the navigation of your CAD tool">
-            <span>Controls</span>
+          <label class="nav-scheme" title="Mouse control scheme — emulate the navigation of your CAD tool" data-i18n-title="nav.scheme.title">
+            <span data-i18n="nav.controls">Controls</span>
             <select id="navScheme"></select>
+            <label class="nav-scheme lang-pick" title="Language / 语言">
+              <span>语言</span>
+              <select id="langSelect"></select>
+            </label>
           </label>
           <span class="hint" id="navHint">drag to orbit · scroll to zoom · right-drag to pan · right-click for part menu</span>
         </div>
@@ -216,68 +220,68 @@
              the camera or switches a viewport mode lives here; the sidebar keeps only settings. -->
         <div class="vp-top">
           <div class="vp-toolbar">
-            <button id="fitBtn" class="vp-tbtn" title="Frame the visible parts (F)">Fit</button>
+            <button id="fitBtn" class="vp-tbtn" title="Frame the visible parts (F)" data-i18n="vp.fit" data-i18n-title="vp.fit.title">Fit</button>
             <div class="vp-menu-wrap">
-              <button id="viewsBtn" class="vp-tbtn" title="Standard views (keys 1–6)">Views ▾</button>
+              <button id="viewsBtn" class="vp-tbtn" title="Standard views (keys 1–6)" data-i18n="vp.views" data-i18n-title="vp.views.title">Views ▾</button>
               <div id="viewsMenu" class="ctx-menu views-menu" hidden>
-                <button type="button" class="ctx-item" data-view="iso">Isometric <span class="kbd">Ctrl 0</span></button>
-                <button type="button" class="ctx-item" data-view="top">Top <span class="kbd">1</span></button>
-                <button type="button" class="ctx-item" data-view="bottom">Bottom <span class="kbd">2</span></button>
-                <button type="button" class="ctx-item" data-view="front">Front <span class="kbd">3</span></button>
-                <button type="button" class="ctx-item" data-view="behind">Back <span class="kbd">4</span></button>
-                <button type="button" class="ctx-item" data-view="left">Left <span class="kbd">5</span></button>
-                <button type="button" class="ctx-item" data-view="right">Right <span class="kbd">6</span></button>
+                <button type="button" class="ctx-item" data-view="iso" data-i18n="vp.iso">Isometric <span class="kbd">Ctrl 0</span></button>
+                <button type="button" class="ctx-item" data-view="top" data-i18n="vp.top">Top <span class="kbd">1</span></button>
+                <button type="button" class="ctx-item" data-view="bottom" data-i18n="vp.bottom">Bottom <span class="kbd">2</span></button>
+                <button type="button" class="ctx-item" data-view="front" data-i18n="vp.front">Front <span class="kbd">3</span></button>
+                <button type="button" class="ctx-item" data-view="behind" data-i18n="vp.back">Back <span class="kbd">4</span></button>
+                <button type="button" class="ctx-item" data-view="left" data-i18n="vp.left">Left <span class="kbd">5</span></button>
+                <button type="button" class="ctx-item" data-view="right" data-i18n="vp.right">Right <span class="kbd">6</span></button>
               </div>
             </div>
-            <button id="projBtn" class="vp-tbtn" title="Toggle perspective / orthographic">Ortho</button>
+            <button id="projBtn" class="vp-tbtn" title="Toggle perspective / orthographic" data-i18n-title="vp.proj.title">Ortho</button>
             <span class="vp-sep"></span>
-            <button id="sectionBtn" class="vp-tbtn" disabled title="Cut the model with a plane (load a model first)">Section</button>
-            <button id="measureBtn" class="vp-tbtn" disabled title="Measure distances, hole Ø, edge lengths (load a model first)">Measure</button>
-            <button id="explodeBtn" class="vp-tbtn" disabled title="Exploded view (load an assembly first)">Explode</button>
+            <button id="sectionBtn" class="vp-tbtn" disabled title="Cut the model with a plane (load a model first)" data-i18n="vp.section" data-i18n-title="vp.section.title">Section</button>
+            <button id="measureBtn" class="vp-tbtn" disabled title="Measure distances, hole Ø, edge lengths (load a model first)" data-i18n="vp.measure" data-i18n-title="vp.measure.title">Measure</button>
+            <button id="explodeBtn" class="vp-tbtn" disabled title="Exploded view (load an assembly first)" data-i18n="vp.explodeTitleAssembled" data-i18n-title="vp.explode.title">Explode</button>
           </div>
           <div class="vp-toolrow" id="sectionRow" hidden>
-            <button type="button" class="parts-btn" id="secX" title="Section perpendicular to X">X</button>
-            <button type="button" class="parts-btn" id="secY" title="Section perpendicular to Y">Y</button>
-            <button type="button" class="parts-btn" id="secZ" title="Section perpendicular to Z">Z</button>
-            <button type="button" class="parts-btn" id="secFlip" title="Keep the other half">Flip</button>
+            <button type="button" class="parts-btn" id="secX" title="Section perpendicular to X" data-i18n-title="sec.x">X</button>
+            <button type="button" class="parts-btn" id="secY" title="Section perpendicular to Y" data-i18n-title="sec.y">Y</button>
+            <button type="button" class="parts-btn" id="secZ" title="Section perpendicular to Z" data-i18n-title="sec.z">Z</button>
+            <button type="button" class="parts-btn" id="secFlip" title="Keep the other half" data-i18n-title="sec.flip">Flip</button>
           </div>
           <div class="vp-toolrow" id="measureRow" hidden>
-            <button type="button" class="parts-btn active" id="mDist" title="Point-to-point distance (snaps to vertices, hole centers, edges)">Distance</button>
-            <button type="button" class="parts-btn" id="mEdge" title="Click an edge: length, hole Ø, arc radius">Edge</button>
-            <button type="button" class="parts-btn" id="mClear" title="Remove all measurements">Clear</button>
+            <button type="button" class="parts-btn active" id="mDist" title="Point-to-point distance (snaps to vertices, hole centers, edges)" data-i18n="meas.dist" data-i18n-title="meas.dist.title">Distance</button>
+            <button type="button" class="parts-btn" id="mEdge" title="Click an edge: length, hole Ø, arc radius" data-i18n="meas.edge" data-i18n-title="meas.edge.title">Edge</button>
+            <button type="button" class="parts-btn" id="mClear" title="Remove all measurements" data-i18n="meas.clear" data-i18n-title="meas.clear.title">Clear</button>
           </div>
           <div class="vp-toolrow" id="explodeRow" hidden>
-            <select id="explodeStyle" class="explode-style" title="How the parts move apart">
-              <option value="hierarchical">Grouped</option>
-              <option value="radial">Radial</option>
-              <option value="axis">Stacked</option>
-              <option value="peel">Peel</option>
-              <option value="layout">Flat lay</option>
+            <select id="explodeStyle" class="explode-style" title="How the parts move apart" data-i18n-title="explode.style.title">
+              <option value="hierarchical" data-i18n="explode.style.hierarchical">Grouped</option>
+              <option value="radial" data-i18n="explode.style.radial">Radial</option>
+              <option value="axis" data-i18n="explode.style.axis">Stacked</option>
+              <option value="peel" data-i18n="explode.style.peel">Peel</option>
+              <option value="layout" data-i18n="explode.style.layout">Flat lay</option>
             </select>
             <span id="explodeAxisSeg" class="explode-axis" hidden>
-              <button type="button" class="parts-btn active" data-axis="auto" title="Stack along the dominant assembly direction">Auto</button>
-              <button type="button" class="parts-btn" data-axis="x" title="Stack along X">X</button>
-              <button type="button" class="parts-btn" data-axis="y" title="Stack along Y">Y</button>
-              <button type="button" class="parts-btn" data-axis="z" title="Stack along Z">Z</button>
+              <button type="button" class="parts-btn active" data-axis="auto" title="Stack along the dominant assembly direction" data-i18n-title="explode.axis.auto.title">Auto</button>
+              <button type="button" class="parts-btn" data-axis="x" title="Stack along X" data-i18n-title="explode.axis.x.title">X</button>
+              <button type="button" class="parts-btn" data-axis="y" title="Stack along Y" data-i18n-title="explode.axis.y.title">Y</button>
+              <button type="button" class="parts-btn" data-axis="z" title="Stack along Z" data-i18n-title="explode.axis.z.title">Z</button>
             </span>
-            <input type="range" id="explodeRange" min="0" max="1" step="0.01" value="0.5" title="Explosion distance" />
-            <button type="button" class="parts-btn" id="explodeCollapse" title="Animate the assembly back together">Collapse</button>
+            <input type="range" id="explodeRange" min="0" max="1" step="0.01" value="0.5" title="Explosion distance" data-i18n-title="explode.range.title" data-i18n-aria="explode.slider" />
+            <button type="button" class="parts-btn" id="explodeCollapse" title="Animate the assembly back together" data-i18n-title="vp.explodeTitleCollapsed" data-i18n="vp.collapse">Collapse</button>
           </div>
 
           <!-- Store funnel · mirrors bumpmesh (stlTexturizer). Dismissible, persisted per browser. -->
           <div id="store-cta-wrapper">
             <span id="store-cta">
-              Free &amp; 100% local — nothing leaves your browser. Support it?
-              <a href="https://geni.us/CNCStoreSTEP" target="_blank" rel="noopener noreferrer">Shop CNCKitchen.STORE</a>
-              or tip via
+              <span data-i18n="cta.text">Free &amp; 100% local — nothing leaves your browser. Support it?</span>
+              <a href="https://geni.us/CNCStoreSTEP" target="_blank" rel="noopener noreferrer" data-i18n="cta.shop">Shop CNCKitchen.STORE</a>
+              <span data-i18n="cta.orTip">or tip via</span>
               <a href="https://www.paypal.me/CNCKitchen" target="_blank" rel="noopener noreferrer">PayPal</a> /
               <a href="https://ko-fi.com/cnckitchen" target="_blank" rel="noopener noreferrer">Ko-fi</a>
-              <button id="store-cta-dismiss" aria-label="Dismiss">&times;</button>
+              <button id="store-cta-dismiss" aria-label="Dismiss" data-i18n-aria="cta.dismiss">&times;</button>
             </span>
           </div>
         </div>
 
-        <div id="overlay" class="overlay" hidden><div class="spinner"></div><p id="overlayText">Working…</p><div id="progressBar" class="progress" hidden><div id="progressFill"></div></div><button id="stopBtn" class="overlay-stop" title="Abort the import — e.g. to pick coarser refinement settings for a big file">Stop</button></div>
+        <div id="overlay" class="overlay" hidden><div class="spinner"></div><p id="overlayText" data-i18n="overlay.working">Working…</p><div id="progressBar" class="progress" hidden><div id="progressFill"></div></div><button id="stopBtn" class="overlay-stop" title="Abort the import — e.g. to pick coarser refinement settings for a big file" data-i18n="btn.stop" data-i18n-title="btn.stop.title">Stop</button></div>
 
         <!-- right-click context menu + part-info popup (filled by main.ts) -->
         <div id="ctxMenu" class="ctx-menu" hidden></div>
@@ -289,7 +293,7 @@
     <div id="dropZone" class="drop-zone" hidden>
       <div class="drop-box">
         <span class="drop-icon">⬇</span>
-        <p>Drop your model to open it</p>
+        <p data-i18n="drop.title">Drop your model to open it</p>
         <p class="drop-formats">.step · .stp · .stl · .3mf</p>
       </div>
     </div>
@@ -297,17 +301,13 @@
     <!-- Shown once per session while the first file tessellates — the "look while you wait" moment. -->
     <div id="sponsor-overlay" class="sponsor-overlay" role="dialog" aria-modal="true" aria-labelledby="sponsor-title" hidden>
       <div class="sponsor-modal">
-        <h2 id="sponsor-title">Thanks for using the meshStep STEP Viewer by CNC Kitchen!</h2>
-        <p>
-          This viewer is completely free and runs entirely in your browser — your files
-          never get uploaded. While your file is being tessellated, why not check out the
-          store that helps us keep making cool stuff for you?
-        </p>
-        <a href="https://geni.us/CNCStoreSTEP" target="_blank" rel="noopener noreferrer" class="sponsor-link">🛒 Visit CNCKitchen.STORE</a>
-        <a href="https://www.paypal.me/CNCKitchen" target="_blank" rel="noopener noreferrer" class="sponsor-link sponsor-link--paypal">💙 Send a tip on PayPal</a>
-        <a href="https://ko-fi.com/cnckitchen" target="_blank" rel="noopener noreferrer" class="sponsor-link sponsor-link--kofi">☕ Send a tip on Ko-fi</a>
-        <label class="sponsor-dontshow"><input type="checkbox" id="sponsor-dontshow" /> Don't show this again</label>
-        <button id="sponsor-close" class="sponsor-close-btn">Close &amp; continue</button>
+        <h2 id="sponsor-title" data-i18n="sponsor.title">Thanks for using the meshStep STEP Viewer by CNC Kitchen!</h2>
+        <p data-i18n="sponsor.body">This viewer is completely free and runs entirely in your browser — your files never get uploaded. While your file is being tessellated, why not check out the store that helps us keep making cool stuff for you?</p>
+        <a href="https://geni.us/CNCStoreSTEP" target="_blank" rel="noopener noreferrer" class="sponsor-link" data-i18n="sponsor.store">🛒 Visit CNCKitchen.STORE</a>
+        <a href="https://www.paypal.me/CNCKitchen" target="_blank" rel="noopener noreferrer" class="sponsor-link sponsor-link--paypal" data-i18n="sponsor.paypal">💙 Send a tip on PayPal</a>
+        <a href="https://ko-fi.com/cnckitchen" target="_blank" rel="noopener noreferrer" class="sponsor-link sponsor-link--kofi" data-i18n="sponsor.kofi">☕ Send a tip on Ko-fi</a>
+        <label class="sponsor-dontshow"><input type="checkbox" id="sponsor-dontshow" /> <span data-i18n="sponsor.dontShow">Don't show this again</span></label>
+        <button id="sponsor-close" class="sponsor-close-btn" data-i18n="sponsor.close">Close &amp; continue</button>
       </div>
     </div>
 
