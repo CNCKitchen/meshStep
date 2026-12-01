@@ -50,6 +50,7 @@
     "test:isotropic": "node test/size-field.ts && node test/isotropic.ts",
     "test:defeature": "node test/defeature.ts",
     "test:3mf": "node test/threemf.ts",
+    "test:i18n": "node test/i18n.ts",
     "char": "node --max-old-space-size=16384 test/char.ts",
     "inspect": "node test/inspect.ts",
     "entities": "node test/step-inspect.ts",

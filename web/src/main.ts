@@ -3,7 +3,8 @@ import "./styles.css";
 import * as THREE from "three";
 import { readSTL, writeBinarySTL, isBinarySTL, parseStepHeader, autoTessellation, type PartNode } from "../../src/index.ts";
 import { Viewer, BASE_COLOR, type CameraView } from "./viewer.ts";
-import { SCHEMES } from "./nav-schemes.ts";
+import { SCHEMES, navHintKey } from "./nav-schemes.ts";
+import { initI18n, t, msg, setLang, getLang, LANG_NAMES, type Lang, type DictKey } from "./i18n/index.ts";
 import { ReferenceSurface, type DeviationResult } from "./deviation.ts";
 import {
   autoSmooth,
@@ -150,6 +151,11 @@ let openSolidsSet = new Set<number>();
 let solidOfTri: Uint32Array | null = null; // per-triangle body id (context-menu part info)
 let defectEdges: EdgeSet | null = null; // open-edge segments, sheet bodies excluded
 let defectSolids = new Set<number>(); // bodies with unexpected open edges — marked in the parts tree
+// Kept so a language switch can rebuild the imperatively-rendered panels in place.
+let structureRoot: PartNode | null = null;
+let lastGeom: { res: ConvertResult; edges: number } | null = null;
+let meshKind: "step" | "stl" | "3mf" = "step";
+let fileColorsShown = false; // whether the last model rendered its STEP/3MF face colors
 // Pre-smooth display state, kept so the crease-angle field can re-run the auto-smooth split
 // live (applySmoothing) without a full re-convert.
 let displayMeshBase: RawMesh | null = null; // post color-split, pre autoSmooth
@@ -178,7 +184,7 @@ function applyAutoDefaults(diag: number): void {
   const d = autoTessellation(diag);
   surfaceDeviationEl.value = String(d.surfaceDeviation);
   maxEdgeEl.value = String(d.maxEdge);
-  autoNote.textContent = `auto for ~${fmtLen(diag)} mm model`;
+  autoNote.textContent = t("note.auto", { mm: fmtLen(diag) });
   autoNote.hidden = false;
 }
 
@@ -201,7 +207,7 @@ async function loadModelFile(f: File): Promise<void> {
   worker.onmessage = (ev: MessageEvent<WorkerOut>) => onWorkerMessage(ev.data);
   worker.onerror = (e) => {
     hideOverlay();
-    setStatus(`Worker error: ${e.message}`, true);
+    setStatus(msg("status.workerError", { msg: e.message }), true);
   };
 
   const meshExt = /\.stl$/i.test(f.name) ? "stl" : /\.3mf$/i.test(f.name) ? "3mf" : null;
@@ -216,7 +222,7 @@ async function loadModelFile(f: File): Promise<void> {
     showMeshHeaderInfo(meshExt === "3mf"
       ? "3MF"
       : isBinarySTL(new Uint8Array(buf)) ? "STL · binary" : "STL · ASCII");
-    showOverlay(meshExt === "3mf" ? "Reading 3MF…" : "Reading STL…");
+    showOverlay(t(meshExt === "3mf" ? "stage.reading3mf" : "stage.readingStl"));
     maybeShowSponsor();
     worker.postMessage({ type: meshExt === "3mf" ? "load3mf" : "loadStl", buffer: buf, name: stepBaseName }, [buf]);
     return;
@@ -230,7 +236,7 @@ async function loadModelFile(f: File): Promise<void> {
   // fields (the "size" reply triggers it). A Convert click before the estimate lands starts
   // right away with the current field values.
   autoConvertPending = true;
-  showOverlay("Reading file…");
+  showOverlay(t("stage.readingFile"));
   worker.postMessage({ type: "measure", stepText });
 }
 
@@ -268,7 +274,7 @@ window.addEventListener("drop", (e) => {
   const files = Array.from(e.dataTransfer?.files ?? []);
   const f = files.find((x) => /\.(step|stp|stl|3mf)$/i.test(x.name));
   if (!f) {
-    setStatus("Unsupported file — drop a .step, .stp, .stl or .3mf file", true);
+    setStatus(t("status.unsupported"), true);
     return;
   }
   void loadModelFile(f);
@@ -285,13 +291,13 @@ refFile.addEventListener("change", async () => {
     const geoRef = buildSoupGeometry(soup.positions);
     reference?.dispose();
     reference = new ReferenceSurface(geoRef);
-    refName.textContent = `${f.name}  ·  ${soup.triangleCount.toLocaleString()} tris`;
+    refName.textContent = t("ref.name", { name: f.name, n: soup.triangleCount.toLocaleString() });
     viewer.setReference(geoRef);
     tRef.disabled = false;
     tDev.disabled = false;
     recomputeDeviation();
   } catch (err) {
-    refName.textContent = "Failed to read STL";
+    refName.textContent = t("status.stlFailed");
     console.error(err);
   }
 });
@@ -316,7 +322,7 @@ function startConvert(): void {
     mappedFillets: $<HTMLInputElement>("mappedFillets").checked,
     mergeTolerance: num("mergeTolerance", 0),
   };
-  showOverlay("Starting…");
+  showOverlay(t("stage.starting"));
   maybeShowSponsor();
   convertBtn.disabled = true;
 
@@ -326,7 +332,7 @@ function startConvert(): void {
   worker.onerror = (e) => {
     hideOverlay();
     convertBtn.disabled = false;
-    setStatus(`Worker error: ${e.message}`, true);
+    setStatus(msg("status.workerError", { msg: e.message }), true);
   };
   worker.postMessage({ type: "convert", stepText, opts });
 }
@@ -340,7 +346,7 @@ stopBtn.addEventListener("click", () => {
   autoConvertPending = false;
   hideOverlay();
   convertBtn.disabled = !stepText;
-  setStatus(stepText ? "Stopped — adjust the refinement settings and press Convert" : "Import stopped");
+  setStatus(stepText ? t("status.stopped") : t("status.importStopped"));
 });
 
 function onWorkerMessage(msg: WorkerOut): void {
@@ -350,7 +356,10 @@ function onWorkerMessage(msg: WorkerOut): void {
     return;
   }
   if (msg.type === "progress") {
-    overlayText.textContent = msg.stage;
+    // The worker posts an i18n key (optionally with a pct for the progress-bar text).
+    overlayText.textContent = msg.stage.startsWith("stage.")
+      ? t(msg.stage as DictKey, msg.pct !== undefined ? { pct: msg.pct } : undefined)
+      : msg.stage;
     // No fraction => the stage's duration is unknown; keep the last bar state rather than
     // flashing it away (parse has no bar yet, finalize arrives pinned at 100%).
     if (msg.fraction !== undefined) {
@@ -362,7 +371,9 @@ function onWorkerMessage(msg: WorkerOut): void {
   if (msg.type === "error") {
     hideOverlay();
     convertBtn.disabled = !stepText; // an STL load has no Convert step to re-enable
-    setStatus(msg.message.split("\n")[0] ?? "Conversion failed", true);
+    setStatus(msg.key
+      ? t(msg.key as DictKey)
+      : msg.message.split("\n")[0] ?? t("status.failed"), true);
     console.error(msg.message);
     return;
   }
@@ -424,9 +435,10 @@ function applyResult(res: ConvertResult): void {
       faceColors = split.colors;
     }
   }
+  fileColorsShown = !!faceColors;
   tColorsLabel.textContent = hasFileColors
-    ? `Model colors (from ${res.kind === "3mf" ? "3MF" : "STEP"})`
-    : "Random colors (per part)";
+    ? t(res.kind === "3mf" ? "tgl.colors.3mf" : "tgl.colors")
+    : t("tgl.randomColors");
   tColors.disabled = !faceColors;
   tColors.checked = hasFileColors && !!faceColors; // file colors show by default; random is opt-in
   sectionBtn.disabled = false; // there is a solid to cut now
@@ -447,9 +459,9 @@ function applyResult(res: ConvertResult): void {
   });
   resetExplodeUi();
   explodeBtn.disabled = explodeInfo.leafCount < 2;
-  explodeBtn.title = explodeInfo.leafCount < 2
-    ? "Exploded view (needs an assembly with several parts)"
-    : "Exploded view";
+  explodeBtn.title = t(explodeInfo.leafCount < 2
+    ? "vp.explode.needsAssembly"
+    : "vp.explode.title");
 
   // Open-edge (defect) overlay: a sheet body's boundary is open BY DESIGN — drop those solids'
   // segments so the red highlight and the counters only report unexpected openings. The
@@ -463,7 +475,7 @@ function applyResult(res: ConvertResult): void {
   // An STL/3MF has no CAD faces — "surface boundaries" become crease edges above the angle
   // threshold (dihedral between adjacent triangles), re-detectable live via the angle field.
   isMeshModel = res.kind !== "step";
-  tFeatureLabel.textContent = isMeshModel ? "Feature edges (by angle)" : "Surface boundaries (CAD faces)";
+  tFeatureLabel.textContent = t(isMeshModel ? "tgl.featureMesh" : "tgl.featureCad");
   updateCreaseField();
   const feat = isMeshModel
     ? creaseEdges(mesh, res.mesh.solidOfTri, num("creaseAngle", 20), explodeInfo.instanceOfTri)
@@ -478,6 +490,8 @@ function applyResult(res: ConvertResult): void {
   applySmoothing(num("creaseAngle", 20));
   measureBtn.disabled = false;
   viewer.fit();
+  structureRoot = res.structure;
+  meshKind = res.kind;
   buildPartsPanel(res.structure);
 
   showGeometryInfo(res, openEdges);
@@ -485,7 +499,7 @@ function applyResult(res: ConvertResult): void {
   hideOverlay();
   convertBtn.disabled = !stepText; // stays disabled for a loaded STL (nothing to convert)
   exportBtn.disabled = false;
-  setStatus(`${res.kind === "step" ? "Done" : "Loaded"} · ${triCount(mesh).toLocaleString()} tris`);
+  setStatus(t(res.kind === "step" ? "status.done" : "status.loaded", { n: triCount(mesh).toLocaleString() }));
 }
 
 /**
@@ -625,7 +639,7 @@ function partRow(
 
   if (solids.some((id) => defectSolids.has(id))) {
     row.classList.add("leaky");
-    name.title = `${label} — has open edges`;
+    name.title = msg("part.openEdgesTitle", { label });
   }
 
   row.append(caret, cb, name, metaEl);
@@ -807,17 +821,17 @@ function openCtxMenu(targetId: number | null, rayIds: number[], x: number, y: nu
     viewer.setHighlightSolids(new Set([id])); // flash what the menu will act on
     const others = allPartSolids.filter((s) => s !== id);
     ctxMenu.append(
-      menuItem("Isolate part", () => {
+      menuItem(t("ctx.isolate"), () => {
         hiddenParts = new Set(others);
         applyHiddenParts();
       }, others.length > 0),
-      menuItem("Hide part", () => {
+      menuItem(t("ctx.hide"), () => {
         hiddenParts.add(id);
         applyHiddenParts();
       }),
-      menuItem("Zoom to part", () => viewer.fitSolids(new Set([id]))),
-      menuItem("Show in parts tree", () => revealInPartsTree(id), !partsPanel.hidden),
-      menuItem("Part info…", () => showPartInfo(info, id, x, y)),
+      menuItem(t("ctx.zoom"), () => viewer.fitSolids(new Set([id]))),
+      menuItem(t("ctx.showInTree"), () => revealInPartsTree(id), !partsPanel.hidden),
+      menuItem(t("ctx.info"), () => showPartInfo(info, id, x, y)),
     );
     const sep = document.createElement("div");
     sep.className = "ctx-sep";
@@ -825,7 +839,7 @@ function openCtxMenu(targetId: number | null, rayIds: number[], x: number, y: nu
     if (rayIds.length > 1) {
       const sub = document.createElement("div");
       sub.className = "ctx-subtitle";
-      sub.textContent = "Under cursor · front to back";
+      sub.textContent = t("ctx.underCursor");
       ctxMenu.appendChild(sub);
       const list = document.createElement("div");
       list.className = "ctx-ray";
@@ -839,13 +853,13 @@ function openCtxMenu(targetId: number | null, rayIds: number[], x: number, y: nu
         dot.textContent = rid === id ? "●" : "○";
         const name = document.createElement("span");
         name.className = "ctx-ray-name";
-        name.textContent = rInfo?.label ?? `Body ${rid}`;
+        name.textContent = rInfo?.label ?? msg("part.body", { n: rid });
         name.title = name.textContent;
         b.append(dot, name);
         if (hiddenParts.has(rid)) {
           const tag = document.createElement("span");
           tag.className = "ctx-ray-tag";
-          tag.textContent = "hidden";
+          tag.textContent = t("ctx.hidden");
           b.appendChild(tag);
         }
         // Retarget the open menu: title + actions rebuild for the picked part.
@@ -861,11 +875,11 @@ function openCtxMenu(targetId: number | null, rayIds: number[], x: number, y: nu
     }
   }
   ctxMenu.append(
-    menuItem("Show all parts", () => {
+    menuItem(t("ctx.showAll"), () => {
       hiddenParts.clear();
       applyHiddenParts();
     }, hiddenParts.size > 0),
-    menuItem("Fit view", () => viewer.fit()),
+    menuItem(t("ctx.fit"), () => viewer.fit()),
   );
   placeAt(ctxMenu, x, y);
 }
@@ -932,19 +946,19 @@ function showPartInfo(info: SolidInfo, solidId: number, x: number, y: number): v
     div.append(dtEl, ddEl);
     dl.appendChild(div);
   };
-  if (info.partName && info.partName !== info.label) row("Part", info.partName);
-  if (info.occurrences > 1) row("Instances", `×${info.occurrences}`);
-  row("Triangles", tris.toLocaleString());
+  if (info.partName && info.partName !== info.label) row(t("pi.part"), info.partName);
+  if (info.occurrences > 1) row(t("pi.instances"), `×${info.occurrences}`);
+  row(t("pi.triangles"), tris.toLocaleString());
   if (tris > 0) {
-    row(info.occurrences > 1 ? "Extent (all)" : "Size",
+    row(t(info.occurrences > 1 ? "pi.extentAll" : "pi.size"),
       `${fmtLen(maxX - minX)} × ${fmtLen(maxY - minY)} × ${fmtLen(maxZ - minZ)} mm`);
     // Volume needs a closed surface — an open or sheet body would give a bogus number.
-    if (!isSheet && open === 0) row(info.occurrences > 1 ? "Volume (all)" : "Volume", fmtVol(Math.abs(vol6) / 6));
-    row(info.occurrences > 1 ? "Area (all)" : "Surface area", fmtArea(area));
+    if (!isSheet && open === 0) row(t(info.occurrences > 1 ? "pi.volumeAll" : "pi.volume"), fmtVol(Math.abs(vol6) / 6));
+    row(t(info.occurrences > 1 ? "pi.areaAll" : "pi.area"), fmtArea(area));
   }
-  row("Type", isSheet ? "sheet body (open by design)"
-    : open === 0 ? "solid · watertight"
-    : `solid · ${open.toLocaleString()} open edge${open === 1 ? "" : "s"}`);
+  row(t("pi.type"), isSheet ? t("pi.typeSheet")
+    : open === 0 ? t("pi.typeSolid")
+    : msg("pi.typeOpen", { n: open.toLocaleString() }));
   partPop.appendChild(dl);
   placeAt(partPop, x, y);
 }
@@ -1018,7 +1032,7 @@ function updateLegend(clamp: number): void {
   legNeg.textContent = `-${clamp.toFixed(3)}`;
   legPos.textContent = `+${clamp.toFixed(3)}`;
   if (manualRange == null) devRange.value = clamp.toFixed(3);
-  legMeta.textContent = dev ? `max |dev| ${dev.maxAbs.toFixed(4)} · rms ${dev.rms.toFixed(4)} mm` : "";
+  legMeta.textContent = dev ? msg("leg.maxRms", { max: dev.maxAbs.toFixed(4), rms: dev.rms.toFixed(4) }) : "";
 }
 
 // ---- toggles ----
@@ -1149,10 +1163,10 @@ explodeRange.addEventListener("input", () => {
 /** The Collapse/Explode toggle mirrors the slider: exploded => offer Collapse, and vice versa. */
 function syncExplodeCollapseBtn(): void {
   const exploded = parseFloat(explodeRange.value) > 0;
-  explodeCollapse.textContent = exploded ? "Collapse" : "Explode";
-  explodeCollapse.title = exploded
-    ? "Animate the assembly back together"
-    : "Animate the assembly apart";
+  explodeCollapse.textContent = t(exploded ? "vp.collapse" : "vp.explodeBtn");
+  explodeCollapse.title = t(exploded
+    ? "vp.explodeTitleCollapsed"
+    : "vp.explodeTitleAssembled");
 }
 // Style dropdown + axis picker. Switching while exploded cross-blends between the two
 // arrangements (restyleExplode); collapsed, the next explode simply uses the new style.
@@ -1212,7 +1226,7 @@ viewer.setProjection(true);
 projBtn.addEventListener("click", () => {
   orthoOn = !orthoOn;
   viewer.setProjection(orthoOn);
-  projBtn.textContent = orthoOn ? "Ortho" : "Persp";
+  projBtn.textContent = t(orthoOn ? "vp.ortho" : "vp.persp");
 });
 viewsBtn.addEventListener("click", () => {
   viewsMenu.hidden = !viewsMenu.hidden;
@@ -1257,8 +1271,30 @@ function applyNavScheme(id: string | null): void {
   const s = SCHEMES.find((x) => x.id === id) ?? SCHEMES[0]!;
   navSchemeSel.value = s.id;
   viewer.setNavScheme(s);
-  navHint.textContent = `${s.hint} · right-click for part menu`;
+  navHint.textContent = t(navHintKey(s.id)) + " · " + t("nav.partMenu");
 }
+const langSelect = $<HTMLSelectElement>("langSelect");
+for (const [id, name] of Object.entries(LANG_NAMES)) {
+  const o = document.createElement("option");
+  o.value = id;
+  o.textContent = name;
+  langSelect.appendChild(o);
+}
+langSelect.value = getLang();
+langSelect.addEventListener("change", () => {
+  setLang(langSelect.value as Lang);
+  // applyDom() already retranslated the tagged markup; these were built by this module.
+  if (structureRoot) buildPartsPanel(structureRoot);
+  if (lastGeom) showGeometryInfo(lastGeom.res, lastGeom.edges);
+  if (mesh) {
+    tColorsLabel.textContent = fileColorsShown
+      ? t(meshKind === "3mf" ? "tgl.colors.3mf" : "tgl.colors")
+      : t("tgl.randomColors");
+    tFeatureLabel.textContent = t(isMeshModel ? "tgl.featureMesh" : "tgl.featureCad");
+    syncExplodeCollapseBtn();
+  }
+  applyNavScheme(navSchemeSel.value || null);
+});
 applyNavScheme(localStorage.getItem("meshstep.navscheme"));
 navSchemeSel.addEventListener("change", () => {
   applyNavScheme(navSchemeSel.value);
@@ -1299,12 +1335,13 @@ function showMeshHeaderInfo(format: string): void {
 }
 
 function showGeometryInfo(res: ConvertResult, edges: number): void {
+  lastGeom = { res, edges };
   infoPanel.hidden = false;
   iUnits.textContent = res.units || "—";
   iDims.textContent = res.bbox ? fmtDims(res.bbox) : "—";
   const sheets = res.openSolids.length;
   iBodies.textContent = sheets > 0
-    ? `${res.stats.solids.toLocaleString()} (${sheets.toLocaleString()} sheet${sheets === 1 ? "" : "s"})`
+    ? `${res.stats.solids.toLocaleString()} (${msg("part.bodies", { n: sheets.toLocaleString() })})`
     : res.stats.solids.toLocaleString();
   iFaces.textContent = res.kind === "step" ? res.stats.facesTotal.toLocaleString() : "—"; // an STL/3MF has no CAD faces
   iTris.textContent = triCount(res.mesh).toLocaleString();
@@ -1312,20 +1349,20 @@ function showGeometryInfo(res: ConvertResult, edges: number): void {
   iEdges.textContent = edges.toLocaleString();
   watertight.hidden = false;
   if (edges === 0 && sheets === 0) {
-    watertight.textContent = "✓ Watertight · print-ready";
+    watertight.textContent = t("wt.printReady");
     watertight.className = "badge ok";
     watertight.title = "";
   } else if (edges === 0) {
     // Sheet bodies (OPEN_SHELL surface models) have boundary edges by design — with none
     // unexpected, the conversion is clean, it just isn't a solid.
-    watertight.textContent = `✓ Clean · ${sheets.toLocaleString()} sheet bod${sheets === 1 ? "y" : "ies"}`;
+    watertight.textContent = msg("wt.clean", { n: sheets.toLocaleString() });
     watertight.className = "badge ok";
-    watertight.title = "Surface (sheet) bodies are open by design; their boundary edges are not defects. No unexpected open edges found.";
+    watertight.title = t("wt.sheetNote");
   } else {
-    watertight.textContent = `⚠ ${edges.toLocaleString()} unexpected open edge${edges === 1 ? "" : "s"}`;
+    watertight.textContent = msg("wt.openEdges", { n: edges.toLocaleString() });
     watertight.className = "badge warn";
-    watertight.title = (sheets > 0 ? `Sheet-body boundaries (${sheets} bodies) are excluded from this count. ` : "")
-      + "Click to highlight the open edges in the viewport.";
+    watertight.title = (sheets > 0 ? msg("wt.sheetExcluded", { n: sheets }) : "")
+      + t("wt.clickHint");
   }
 }
 
@@ -1340,14 +1377,14 @@ function fmtDims(b: [number, number, number, number, number, number]): string {
 /** mm³, switching to cm³ from 1000 mm³ up (the natural unit for printable parts). */
 function fmtVol(v: number): string {
   return v >= 1000
-    ? `${(v / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} cm³`
-    : `${v.toLocaleString(undefined, { maximumFractionDigits: 2 })} mm³`;
+    ? msg("fmt.cm3", { v: (v / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 }) })
+    : msg("fmt.mm3", { v: v.toLocaleString(undefined, { maximumFractionDigits: 2 }) });
 }
 /** mm², switching to cm² from 1000 mm² up. */
 function fmtArea(a: number): string {
   return a >= 1000
-    ? `${(a / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })} cm²`
-    : `${a.toLocaleString(undefined, { maximumFractionDigits: 2 })} mm²`;
+    ? msg("fmt.cm2", { v: (a / 100).toLocaleString(undefined, { maximumFractionDigits: 2 }) })
+    : msg("fmt.mm2", { v: a.toLocaleString(undefined, { maximumFractionDigits: 2 }) });
 }
 function fmtDate(ts: string | undefined): string {
   if (!ts) return "—";
