@@ -140,6 +140,10 @@ themeToggle.addEventListener("click", () => {
 // ---- state ----
 const viewer = new Viewer($("viewport"));
 applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+// Boot the i18n layer: pick the language (browser locales -> localStorage override),
+// set <html lang>, retranslate the static DOM and meta tags. Must run before anything else
+// reads a translated string, so the picker + every static label are already localized.
+initI18n();
 let stepText: string | null = null;
 let stepBaseName = "mesh";
 let worker: Worker | null = null;
